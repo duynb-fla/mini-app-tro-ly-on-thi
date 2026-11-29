@@ -1,0 +1,12 @@
+{
+  "name": "mini-app-tro-ly-on-thi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mini-app AI tao tom tat, trac nghiem va so do tu duy tu bai hoc",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
