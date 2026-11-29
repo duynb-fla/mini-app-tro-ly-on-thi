@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trợ lý ôn thi AI</title>
+  <style>
+    :root {
+      --ink: #202b3c;
+      --muted: #65748a;
+      --line: #e4eaf2;
+      --blue: #315ee8;
+      --blue-soft: #edf2ff;
+      --paper: #ffffff;
+      --bg: #f4f7fb;
+      --green: #16794b;
+      --green-soft: #e9f8f0;
+      --red: #bb3434;
+      --red-soft: #fff0f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.55;
+    }
+
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 17px 22px;
+    }
+
+    .topbar-inner {
+      max-width: 1100px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 21px;
+      border-radius: 13px;
+      background: var(--blue);
+    }
+
+    .brand h1 { margin: 0; font-size: 19px; }
+    .brand p { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
+
+    main {
+      width: min(1100px, calc(100% - 32px));
+      margin: 28px auto 50px;
+    }
+
+    .intro { margin-bottom: 18px; }
+    .intro h2 { margin: 0 0 5px; font-size: clamp(23px, 4vw, 30px); }
+    .intro p { margin: 0; color: var(--muted); }
+
+    .panel, .result-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      box-shadow: 0 8px 24px rgba(34, 54, 87, 0.045);
+    }
+
+    .input-panel { padding: 21px; }
+    label { display: block; font-weight: 700; margin-bottom: 9px; }
+
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      padding: 14px;
+      border: 1px solid #d6deea;
+      border-radius: 11px;
+      resize: vertical;
+      font: inherit;
+      outline: none;
+      background: #fcfdff;
+    }
+
+    textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(49, 94, 232, .1); }
+
+    .input-help { color: var(--muted); font-size: 13px; margin: 8px 0 15px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-weight: 700;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    button:active { transform: translateY(1px); }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+
+    .primary { color: #fff; background: var(--blue); }
+    .secondary { color: #33445e; background: #edf1f7; }
+
+    .status {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .status.show { display: block; }
+    .status.info { background: var(--blue-soft); color: #2448b5; }
+    .status.error { background: var(--red-soft); color: var(--red); }
+
+    #results { display: none; margin-top: 22px; }
+    .result-heading { margin: 0 0 14px; font-size: 22px; }
+    .result-card { padding: 21px; margin-bottom: 16px; }
+    .result-card h3 { margin: 0 0 12px; font-size: 19px; }
+    .summary-text { white-space: pre-wrap; margin: 0; }
+    .key-list { padding-left: 22px; margin: 0; }
+    .key-list li { margin: 7px 0; }
+
+    .mindmap-wrap { overflow: hidden; }
+    .mindmap {
+      display: grid;
+      grid-template-columns: 1fr minmax(150px, 1.1fr) 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 12px;
+      align-items: center;
+      max-width: 760px;
+      margin: 6px auto 0;
+    }
+
+    .mind-node {
+      min-height: 62px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 12px;
+      border-radius: 13px;
+      border: 1px solid #dce5ff;
+      background: #f3f6ff;
+      color: #314c91;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .mind-center {
+      grid-column: 2;
+      grid-row: 2;
+      min-height: 100px;
+      border: 0;
+      color: white;
+      background: var(--blue);
+      border-radius: 50%;
+      padding: 18px;
+    }
+
+    .mind-node:nth-child(2) { grid-column: 1; grid-row: 1; }
+    .mind-node:nth-child(3) { grid-column: 3; grid-row: 1; }
+    .mind-node:nth-child(4) { grid-column: 1; grid-row: 3; }
+    .mind-node:nth-child(5) { grid-column: 3; grid-row: 3; }
+
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .quiz-top h3 { margin: 0; }
+    .score { color: var(--muted); font-size: 14px; }
+    .question {
+      border-top: 1px solid var(--line);
+      padding: 17px 0;
+    }
+    .question:first-of-type { border-top: 0; }
+    .question-title { font-weight: 700; margin: 0 0 11px; }
+    .option-list { display: grid; gap: 8px; }
+
+    .option {
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+      background: #f8faff;
+      border: 1px solid #e1e8f3;
+      font-weight: 400;
+      padding: 10px 12px;
+    }
+
+    .option:hover:not(:disabled) { border-color: #8fa8f8; background: #f1f5ff; }
+    .option.selected { color: #2448b5; background: var(--blue-soft); border-color: #8fa8f8; }
+    .option.correct { color: var(--green); background: var(--green-soft); border-color: #9ed9b9; }
+    .option.wrong { color: var(--red); background: var(--red-soft); border-color: #f0b5b5; }
+    .explanation { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+
+    .quiz-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .notice { color: var(--muted); font-size: 12px; text-align: center; margin-top: 22px; }
+
+    @media (max-width: 620px) {
+      main { width: min(100% - 22px, 1100px); margin-top: 20px; }
+      .input-panel, .result-card { padding: 16px; }
+      .mindmap { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; }
+      .mind-center { grid-column: 1 / 3; grid-row: 1; border-radius: 13px; min-height: 68px; }
+      .mind-node:nth-child(2), .mind-node:nth-child(3), .mind-node:nth-child(4), .mind-node:nth-child(5) {
+        grid-column: auto; grid-row: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo" aria-hidden="true">✦</div>
+      <div class="brand">
+        <h1>TRỢ LÝ ÔN THI AI</h1>
+        <p>Học nhanh hơn · Nhớ kiến thức lâu hơn</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h2>Biến bài học thành bộ ôn tập</h2>
+      <p>Dán nội dung môn học vào đây. AI sẽ tạo phần tóm tắt, 10 câu trắc nghiệm và sơ đồ tư duy.</p>
+    </section>
+
+    <section class="panel input-panel">
+      <label for="lesson">Nội dung bài học</label>
+      <textarea id="lesson" placeholder="Ví dụ: Nhập môn Công nghệ thông tin là lĩnh vực nghiên cứu, thiết kế, phát triển và ứng dụng hệ thống máy tính..."></textarea>
+      <p class="input-help">Nên dán nội dung bài giảng hoặc ghi chú đầy đủ. Tối thiểu 30 ký tự.</p>
+      <div class="actions">
+        <button class="primary" id="createBtn">✦ Tạo bộ ôn thi</button>
+        <button class="secondary" id="sampleBtn">Dùng bài mẫu</button>
+        <button class="secondary" id="clearBtn">Xóa nội dung</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="results" aria-live="polite">
+      <h2 class="result-heading">Bộ ôn tập của bạn</h2>
+
+      <article class="result-card">
+        <h3 id="resultTitle">Tóm tắt bài học</h3>
+        <p class="summary-text" id="summary"></p>
+      </article>
+
+      <article class="result-card">
+        <h3>Những ý quan trọng cần nhớ</h3>
+        <ul class="key-list" id="keyPoints"></ul>
+      </article>
+
+      <article class="result-card mindmap-wrap">
+        <h3>Sơ đồ tư duy minh họa</h3>
+        <div class="mindmap" id="mindmap"></div>
+      </article>
+
+      <article class="result-card">
+        <div class="quiz-top">
+          <h3>10 câu hỏi trắc nghiệm</h3>
+          <span class="score" id="score">Chưa trả lời câu nào</span>
+        </div>
+        <div id="quiz"></div>
+        <div class="quiz-actions">
+          <button class="primary" id="gradeBtn">Chấm điểm</button>
+          <button class="secondary" id="retryBtn">Làm lại</button>
+        </div>
+        <p class="explanation" id="gradeMessage"></p>
+      </article>
+    </section>
+
+    <p class="notice">Lưu ý: AI có thể nhầm lẫn. Hãy đối chiếu tóm tắt và đáp án với tài liệu của giảng viên.</p>
+  </main>
+
+  <script>
+    const lessonInput = document.getElementById('lesson');
+    const createBtn = document.getElementById('createBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusBox = document.getElementById('status');
+    const results = document.getElementById('results');
+    const quizBox = document.getElementById('quiz');
+    const scoreBox = document.getElementById('score');
+    const gradeMessage = document.getElementById('gradeMessage');
+
+    let currentQuiz = [];
+    let selectedAnswers = {};
+    let hasGraded = false;
+
+    const sampleLesson = `CÔNG NGHỆ THÔNG TIN\n\nCông nghệ thông tin (Information Technology - IT) là việc sử dụng máy tính, phần mềm và mạng để lưu trữ, xử lý, truyền tải và trao đổi thông tin.\n\nPhần cứng (Hardware) là những bộ phận có thể nhìn thấy và chạm vào của máy tính, ví dụ: CPU, RAM, bàn phím, màn hình. Phần mềm (Software) là các chương trình và dữ liệu giúp máy tính thực hiện công việc, ví dụ: hệ điều hành và ứng dụng.\n\nCPU là bộ xử lý trung tâm, thực hiện lệnh và xử lý dữ liệu. RAM là bộ nhớ tạm thời, lưu dữ liệu đang được sử dụng và thường mất dữ liệu khi tắt nguồn. Thiết bị lưu trữ như SSD và HDD dùng để lưu dữ liệu lâu dài.\n\nHệ điều hành là phần mềm quản lý phần cứng, phần mềm và tài nguyên máy tính; đồng thời cung cấp môi trường để người dùng chạy ứng dụng. Ví dụ: Windows, Linux và macOS.`;
+
+    function showStatus(message, type) {
+      statusBox.textContent = message;
+      statusBox.className = `status show ${type}`;
+    }
+
+    function addTextElement(parent, tag, text, className) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      if (className) element.className = className;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function renderMindmap(diagram) {
+      const map = document.getElementById('mindmap');
+      map.replaceChildren();
+      addTextElement(map, 'div', diagram.center || 'Chủ đề chính', 'mind-node mind-center');
+
+      const branches = Array.isArray(diagram.branches) ? diagram.branches.slice(0, 4) : [];
+      while (branches.length < 4) branches.push('Ý chính');
+      branches.forEach(branch => addTextElement(map, 'div', branch, 'mind-node'));
+    }
+
+    function renderQuiz() {
+      quizBox.replaceChildren();
+      currentQuiz.forEach((question, questionIndex) => {
+        const wrapper = document.createElement('section');
+        wrapper.className = 'question';
+        addTextElement(wrapper, 'p', `Câu ${questionIndex + 1}. ${question.question}`, 'question-title');
+
+        const options = document.createElement('div');
+        options.className = 'option-list';
+
+        question.options.forEach((optionText, optionIndex) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'option';
+          button.textContent = `${String.fromCharCode(65 + optionIndex)}. ${optionText}`;
+          button.disabled = hasGraded;
+
+          if (hasGraded && optionIndex === question.answer_index) {
+            button.classList.add('correct');
+          } else if (hasGraded && selectedAnswers[questionIndex] === optionIndex && optionIndex !== question.answer_index) {
+            button.classList.add('wrong');
+          } else if (!hasGraded && selectedAnswers[questionIndex] === optionIndex) {
+            button.classList.add('selected');
+          }
+
+          button.addEventListener('click', () => {
+            if (hasGraded) return;
+            selectedAnswers[questionIndex] = optionIndex;
+            renderQuiz();
+            updateScore();
+          });
+          options.appendChild(button);
+        });
+
+        wrapper.appendChild(options);
+        if (hasGraded) {
+          addTextElement(wrapper, 'p', `Giải thích: ${question.explanation}`, 'explanation');
+        }
+        quizBox.appendChild(wrapper);
+      });
+    }
+
+    function updateScore() {
+      const answered = Object.keys(selectedAnswers).length;
+      scoreBox.textContent = `Đã trả lời ${answered}/${currentQuiz.length} câu`;
+    }
+
+    async function createStudySet() {
+      const lesson = lessonInput.value.trim();
+      if (lesson.length < 30) {
+        showStatus('Bạn hãy nhập nội dung bài học dài ít nhất 30 ký tự.', 'error');
+        lessonInput.focus();
+        return;
+      }
+
+      createBtn.disabled = true;
+      showStatus('AI đang đọc bài học và tạo bộ ôn tập. Vui lòng chờ một chút...', 'info');
+      results.style.display = 'none';
+
+      try {
+        const response = await fetch('/api/create-study', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lesson })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Không thể tạo bộ ôn tập.');
+
+        document.getElementById('resultTitle').textContent = data.title || 'Tóm tắt bài học';
+        document.getElementById('summary').textContent = data.summary || '';
+
+        const keyList = document.getElementById('keyPoints');
+        keyList.replaceChildren();
+        (data.key_points || []).forEach(point => addTextElement(keyList, 'li', point));
+
+        renderMindmap(data.diagram || {});
+        currentQuiz = data.quiz;
+        selectedAnswers = {};
+        hasGraded = false;
+        gradeMessage.textContent = '';
+        renderQuiz();
+        updateScore();
+        results.style.display = 'block';
+        showStatus('Đã tạo xong bộ ôn tập. Bạn có thể bắt đầu làm trắc nghiệm!', 'info');
+        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (error) {
+        showStatus(error.message || 'Có lỗi xảy ra. Hãy kiểm tra kết nối và thử lại.', 'error');
+      } finally {
+        createBtn.disabled = false;
+      }
+    }
+
+    createBtn.addEventListener('click', createStudySet);
+    sampleBtn.addEventListener('click', () => {
+      lessonInput.value = sampleLesson;
+      showStatus('Đã thêm bài mẫu. Bấm “Tạo bộ ôn thi” để thử ứng dụng.', 'info');
+    });
+    clearBtn.addEventListener('click', () => {
+      lessonInput.value = '';
+      lessonInput.focus();
+      statusBox.className = 'status';
+    });
+
+    document.getElementById('gradeBtn').addEventListener('click', () => {
+      if (!currentQuiz.length) return;
+      if (Object.keys(selectedAnswers).length < currentQuiz.length) {
+        gradeMessage.textContent = 'Bạn hãy trả lời đủ 10 câu rồi chấm điểm nhé.';
+        return;
+      }
+
+      hasGraded = true;
+      const correct = currentQuiz.reduce((total, question, index) => {
+        return total + (selectedAnswers[index] === question.answer_index ? 1 : 0);
+      }, 0);
+      scoreBox.textContent = `Kết quả: ${correct}/${currentQuiz.length} câu đúng`;
+      gradeMessage.textContent = correct >= 8
+        ? 'Làm tốt lắm! Hãy xem lại phần giải thích để nhớ kiến thức.'
+        : 'Bạn hãy xem phần giải thích ở từng câu, sau đó thử ôn lại bài học nhé.';
+      renderQuiz();
+    });
+
+    document.getElementById('retryBtn').addEventListener('click', () => {
+      if (!currentQuiz.length) return;
+      selectedAnswers = {};
+      hasGraded = false;
+      gradeMessage.textContent = '';
+      renderQuiz();
+      updateScore();
+    });
+  </script>
+</body>
+</html>
